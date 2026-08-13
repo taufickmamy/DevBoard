@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CANDIDATE
+  RECRUITER
+}
+
+enum ContractType {
+  CDI
+  CDD
+  STAGE
+  FREELANCE
+}
+
+enum ApplicationStatus {
+  APPLIED
+  INTERVIEW
+  REJECTED
+  ACCEPTED
+}
+
+enum JobStatus {
+  ACTIVE
+  CLOSED
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  password  String
+  role      Role     @default(CANDIDATE)
+  name      String
+  avatarUrl String?
+  createdAt DateTime @default(now())
+
+  jobs         Job[]
+  applications Application[]
+
+  @@index([role])
+}
+
+model Job {
+  id           String       @id @default(uuid()) @db.Uuid
+  title        String
+  description  String
+  company      String
+  location     String
+  contractType ContractType
+  tags         String[]
+  recruiterId  String       @db.Uuid
+  status       JobStatus    @default(ACTIVE)
+  createdAt    DateTime     @default(now())
+
+  recruiter    User           @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([contractType])
+  @@index([location])
+  @@index([title])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+}
+
+model Application {
+  id          String            @id @default(uuid()) @db.Uuid
+  jobId       String            @db.Uuid
+  candidateId String            @db.Uuid
+  status      ApplicationStatus @default(APPLIED)
+  resumeUrl   String
+  coverLetterUrl String?
+  appliedAt   DateTime          @default(now())
+
+  job      Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate User @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, candidateId])
+  @@index([candidateId])
+  @@index([status])
+  @@index([appliedAt(sort: Desc)])
+}
